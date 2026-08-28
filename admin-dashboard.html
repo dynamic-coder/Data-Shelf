@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Digital Library Management System - Admin Dashboard">
+    <meta name="author" content="Data Science Department">
+    <meta name="theme-color" content="#1565C0">
+
+    <title>Admin Dashboard | Digital Library Management System</title>
+
+    <!-- Google Fonts: Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Material Symbols -->
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="dashboard2.css">
+</head>
+
+<body>
+
+<!-- ============================= -->
+<!-- Loader -->
+<!-- ============================= -->
+<div class="app-loader" id="appLoader">
+    <div class="loader-mark">
+        <span class="material-symbols-outlined">local_library</span>
+    </div>
+    <div class="loader-bar"><span></span></div>
+    <p>Loading Admin Console…</p>
+</div>
+
+<div class="app-container">
+
+    <!-- ============================= -->
+    <!-- Sidebar -->
+    <!-- ============================= -->
+
+    <aside class="sidebar" id="sidebar">
+
+        <div class="sidebar-header">
+
+            <div class="logo-wrapper">
+
+                <div class="logo-icon">
+                    <span class="material-symbols-outlined">
+                        local_library
+                    </span>
+                </div>
+
+                <div class="logo-text">
+                    <h2>DYP Library Portal</h2>
+                    <p>Admin Panel</p>
+                </div>
+
+            </div>
+
+            <button
+                id="sidebarToggle"
+                class="sidebar-toggle"
+                aria-label="Collapse Sidebar">
+
+                <span class="material-symbols-outlined">
+                    menu_open
+                </span>
+
+            </button>
+
+        </div>
+
+        <nav class="sidebar-nav">
+
+            <ul>
+
+                <li>
+                    <button class="nav-link active" data-section="dashboardSection">
+                        <span class="material-symbols-outlined">dashboard</span>
+                        <span>Dashboard</span>
+                    </button>
+                </li>
+
+                <li>
+                    <button class="nav-link" data-section="borrowRequestsSection">
+                        <span class="material-symbols-outlined">pending_actions</span>
+                        <span>Borrow Requests</span>
+                        <span class="nav-badge" id="badgeBorrowRequests" hidden>0</span>
+                    </button>
+                </li>
+
+                <li>
+                    <button class="nav-link" data-section="addBookSection">
+                        <span class="material-symbols-outlined">library_add</span>
+                        <span>Add Book</span>
+                    </button>
+                </li>
+
+                <li>
+                    <button class="nav-link" data-section="editBooksSection">
+                        <span class="material-symbols-outlined">edit_square</span>
+                        <span>Edit Books</span>
+                    </button>
+                </li>
+
+                <li>
+                    <button class="nav-link" data-section="deleteBooksSection">
+                        <span class="material-symbols-outlined">delete</span>
+                        <span>Delete Books</span>
+                    </button>
+                </li>
+
+                <li>
+                    <button class="nav-link" data-section="issueBooksSection">
+                        <span class="material-symbols-outlined">assignment_turned_in</span>
+                        <span>Issue Books</span>
+                        <span class="nav-badge" id="badgeIssueBooks" hidden>0</span>
+                    </button>
+                </li>
+
+                <li>
+                    <button class="nav-link" data-section="returnBooksSection">
+                        <span class="material-symbols-outlined">assignment_return</span>
+                        <span>Return Books</span>
+                        <span class="nav-badge" id="badgeReturnBooks" hidden>0</span>
+                    </button>
+                </li>
+
+                <li>
+                    <button class="nav-link" data-section="extensionRequestsSection">
+                        <span class="material-symbols-outlined">event_repeat</span>
+                        <span>Due Date Extension</span>
+                        <span class="nav-badge" id="badgeExtensionRequests" hidden>0</span>
+                    </button>
+                </li>
+
+                <li>
+                    <button class="nav-link" data-section="fineDetailsSection">
+                        <span class="material-symbols-outlined">payments</span>
+                        <span>Fine Details</span>
+                    </button>
+                </li>
+
+                <li>
+                    <button class="nav-link" data-section="adminProfileSection">
+                        <span class="material-symbols-outlined">account_circle</span>
+                        <span>My Profile</span>
+                    </button>
+                </li>
+
+            </ul>
+
+        </nav>
+
+        <div class="sidebar-footer">
+            <button id="logoutButton" class="logout-btn">
+                <span class="material-symbols-outlined">logout</span>
+                <span>Logout</span>
+            </button>
+        </div>
+
+    </aside>
+
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- ============================= -->
+    <!-- Main -->
+    <!-- ============================= -->
+
+    <main class="main-content">
+
+        <!-- ================= Header ================= -->
+
+        <header class="topbar">
+
+            <div class="topbar-left">
+
+                <button id="mobileMenuButton" class="mobile-menu-btn" aria-label="Open Menu">
+                    <span class="material-symbols-outlined">menu</span>
+                </button>
+
+                <div>
+                    <h1 id="pageTitle">Admin Dashboard</h1>
+                    <p id="pageSubtitle">Digital Library Management System</p>
+                </div>
+
+            </div>
+
+            <div class="topbar-right">
+
+                <div class="date-box">
+                    <span class="material-symbols-outlined">calendar_month</span>
+                    <span id="currentDate"></span>
+                </div>
+
+                <button class="admin-profile" id="topbarAdminProfileBtn" type="button">
+                    <div class="admin-avatar" id="topbarAdminAvatar">
+                        <span class="material-symbols-outlined">account_circle</span>
+                    </div>
+                    <div class="admin-details">
+                        <h4 id="topbarAdminName">Administrator</h4>
+                        <small id="topbarAdminRole">Library Admin</small>
+                    </div>
+                </button>
+
+            </div>
+
+        </header>
+
+        <div class="content-scroll">
+
+        <!-- ================================================= -->
+        <!-- Dashboard -->
+        <!-- ================================================= -->
+
+        <section id="dashboardSection" class="content-section active-section">
+
+            <div class="section-header">
+                <h2>Dashboard Overview</h2>
+                <p>Overview of the Digital Library activities.</p>
+            </div>
+
+            <!-- Summary Cards -->
+            <div class="dashboard-cards">
+
+                <article class="dashboard-card">
+                    <div class="card-icon blue">
+                        <span class="material-symbols-outlined">menu_book</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 id="totalBooksCount">0</h3>
+                        <p>Total Books</p>
+                    </div>
+                </article>
+
+                <article class="dashboard-card">
+                    <div class="card-icon green">
+                        <span class="material-symbols-outlined">library_books</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 id="availableBooksCount">0</h3>
+                        <p>Available Books</p>
+                    </div>
+                </article>
+
+                <article class="dashboard-card">
+                    <div class="card-icon orange">
+                        <span class="material-symbols-outlined">bookmark_added</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 id="issuedBooksCount">0</h3>
+                        <p>Issued Books</p>
+                    </div>
+                </article>
+
+                <article class="dashboard-card">
+                    <div class="card-icon red">
+                        <span class="material-symbols-outlined">pending_actions</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 id="pendingRequestsCount">0</h3>
+                        <p>Pending Borrow Requests</p>
+                    </div>
+                </article>
+
+                <article class="dashboard-card">
+                    <div class="card-icon purple">
+                        <span class="material-symbols-outlined">event_repeat</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 id="extensionRequestsCount">0</h3>
+                        <p>Pending Extension Requests</p>
+                    </div>
+                </article>
+
+                <article class="dashboard-card">
+                    <div class="card-icon teal">
+                        <span class="material-symbols-outlined">payments</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 id="fineCollectionCount">₹0</h3>
+                        <p>Total Fine Collected</p>
+                    </div>
+                </article>
+
+            </div>
+
+            <!-- Quick Actions -->
+            <section class="quick-actions">
+                <h3>Quick Actions</h3>
+                <div class="quick-action-grid">
+                    <button class="quick-action-btn" data-section="addBookSection">
+                        <span class="material-symbols-outlined">library_add</span>
+                        <span>Add New Book</span>
+                    </button>
+                    <button class="quick-action-btn" data-section="borrowRequestsSection">
+                        <span class="material-symbols-outlined">pending_actions</span>
+                        <span>View Requests</span>
+                    </button>
+                    <button class="quick-action-btn" data-section="issueBooksSection">
+                        <span class="material-symbols-outlined">assignment_turned_in</span>
+                        <span>Issue Book</span>
+                    </button>
+                    <button class="quick-action-btn" data-section="returnBooksSection">
+                        <span class="material-symbols-outlined">assignment_return</span>
+                        <span>Return Book</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Recent Activity -->
+            <section class="dashboard-table-card">
+                <div class="card-header">
+                    <h3>Recent Borrow Requests</h3>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Roll No.</th>
+                                <th>Book</th>
+                                <th>Request Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentBorrowRequests"></tbody>
+                    </table>
+                </div>
+                <p class="empty-state" id="recentRequestsEmpty" hidden>
+                    <span class="material-symbols-outlined">inbox</span>
+                    No borrow requests yet.
+                </p>
+            </section>
+
+        </section>
+
+        <!-- ================================================= -->
+        <!-- Borrow Requests -->
+        <!-- ================================================= -->
+
+        <section id="borrowRequestsSection" class="content-section">
+
+            <div class="section-header">
+                <h2>Borrow Requests</h2>
+                <p>Approve or reject student borrowing requests.</p>
+            </div>
+
+            <div class="table-card">
+                <div class="table-responsive">
+                    <table id="borrowRequestsTable">
+                        <thead>
+                            <tr>
+                                <th>Student Name</th>
+                                <th>Roll No.</th>
+                                <th>Year</th>
+                                <th>Phone</th>
+                                <th>Book Title</th>
+                                <th>Request Date</th>
+                                <th>Requested Duration</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="borrowRequestsBody"></tbody>
+                    </table>
+                </div>
+                <p class="empty-state" id="borrowRequestsEmpty" hidden>
+                    <span class="material-symbols-outlined">inbox</span>
+                    No pending borrow requests right now.
+                </p>
+            </div>
+
+        </section>
+
+        <!-- ================================================= -->
+        <!-- Add Book -->
+        <!-- ================================================= -->
+
+        <section id="addBookSection" class="content-section">
+
+            <div class="section-header">
+                <h2>Add New Book</h2>
+                <p>Enter the book information below and save it to the catalog.</p>
+            </div>
+
+            <div class="form-card">
+                <form id="addBookForm" autocomplete="off" novalidate>
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="bookTitle">Book Title</label>
+                            <input type="text" id="bookTitle" required>
+                            <span class="field-error" id="bookTitleError"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="bookAuthor">Author</label>
+                            <input type="text" id="bookAuthor" required>
+                            <span class="field-error" id="bookAuthorError"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="bookCategory">Category</label>
+                            <input type="text" id="bookCategory" placeholder="e.g. Machine Learning" required>
+                            <span class="field-error" id="bookCategoryError"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="bookYear">Year</label>
+                            <select id="bookYear" required>
+                                <option value="" disabled selected>Select year</option>
+                                <option value="1st Year">1st Year</option>
+                                <option value="2nd Year">2nd Year</option>
+                                <option value="3rd Year">3rd Year</option>
+                                <option value="4th Year">4th Year</option>
+                            </select>
+                            <span class="field-error" id="bookYearError"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="bookAvailability">Availability</label>
+                            <select id="bookAvailability" required>
+                                <option value="Available">Available</option>
+                                <option value="Issued">Issued</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group form-group-full">
+                            <label for="bookDescription">Description</label>
+                            <textarea id="bookDescription" rows="4" placeholder="Short summary of the book…"></textarea>
+                        </div>
+
+                        <div class="form-group form-group-full">
+                            <label for="bookCover">Book Cover Image</label>
+                            <div class="upload-zone" id="uploadZone">
+                                <div class="upload-preview" id="uploadPreview">
+                                    <span class="material-symbols-outlined">add_photo_alternate</span>
+                                </div>
+                                <div class="upload-info">
+                                    <input type="file" id="bookCover" accept="image/*" hidden>
+                                    <button type="button" class="secondary-btn" id="uploadTrigger">Choose Image</button>
+                                    <span id="uploadFileName">No file selected</span>
+                                    <button type="button" class="text-btn-danger" id="uploadClear" hidden>Remove</button>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="reset" class="secondary-btn" id="clearAddBookForm">Clear</button>
+                        <button type="submit" class="primary-btn" data-ripple>
+                            <span class="material-symbols-outlined">add</span>
+                            Add Book
+                        </button>
+                    </div>
+
+                </form>
+            </div>
+
+        </section>
+
+        <!-- ================================================= -->
+        <!-- Edit Books -->
+        <!-- ================================================= -->
+
+        <section id="editBooksSection" class="content-section">
+
+            <div class="section-header">
+                <h2>Edit Books</h2>
+                <p>Update information for any book in the catalog.</p>
+            </div>
+
+            <div class="book-grid" id="editBooksGrid"></div>
+            <p class="empty-state" id="editBooksEmpty" hidden>
+                <span class="material-symbols-outlined">menu_book</span>
+                No books in the catalog yet. Add a book to get started.
+            </p>
+
+        </section>
+
+        <!-- ================================================= -->
+        <!-- Delete Books -->
+        <!-- ================================================= -->
+
+        <section id="deleteBooksSection" class="content-section">
+
+            <div class="section-header">
+                <h2>Delete Books</h2>
+                <p>Permanently remove a book from the catalog.</p>
+            </div>
+
+            <div class="book-grid" id="deleteBooksGrid"></div>
+            <p class="empty-state" id="deleteBooksEmpty" hidden>
+                <span class="material-symbols-outlined">menu_book</span>
+                No books in the catalog yet.
+            </p>
+
+        </section>
+
+        <!-- ================================================= -->
+        <!-- Issue Books -->
+        <!-- ================================================= -->
+
+        <section id="issueBooksSection" class="content-section">
+
+            <div class="section-header">
+                <h2>Issue Books</h2>
+                <p>Issue a book to a student once their request is approved.</p>
+            </div>
+
+            <div class="table-card">
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Student Name</th>
+                                <th>Roll No.</th>
+                                <th>Book Title</th>
+                                <th>Requested Duration</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="issueBooksBody"></tbody>
+                    </table>
+                </div>
+                <p class="empty-state" id="issueBooksEmpty" hidden>
+                    <span class="material-symbols-outlined">assignment_turned_in</span>
+                    No approved requests waiting to be issued.
+                </p>
+            </div>
+
+        </section>
+
+        <!-- ================================================= -->
+        <!-- Return Books -->
+        <!-- ================================================= -->
+
+        <section id="returnBooksSection" class="content-section">
+
+            <div class="section-header">
+                <h2>Return Books</h2>
+                <p>Process a returned book and calculate any late fine.</p>
+            </div>
+
+            <div class="table-card">
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Student Name</th>
+                                <th>Roll No.</th>
+                                <th>Book Title</th>
+                                <th>Issue Date</th>
+                                <th>Due Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="returnBooksBody"></tbody>
+                    </table>
+                </div>
+                <p class="empty-state" id="returnBooksEmpty" hidden>
+                    <span class="material-symbols-outlined">assignment_return</span>
+                    No books are currently issued.
+                </p>
+            </div>
+
+        </section>
+
+        <!-- ================================================= -->
+        <!-- Due Date Extension Requests -->
+        <!-- ================================================= -->
+
+        <section id="extensionRequestsSection" class="content-section">
+
+            <div class="section-header">
+                <h2>Due Date Extension Requests</h2>
+                <p>Approve or reject student requests to extend a due date.</p>
+            </div>
+
+            <div class="table-card">
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Student Name</th>
+                                <th>Roll No.</th>
+                                <th>Book Title</th>
+                                <th>Current Due Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="extensionRequestsBody"></tbody>
+                    </table>
+                </div>
+                <p class="empty-state" id="extensionRequestsEmpty" hidden>
+                    <span class="material-symbols-outlined">event_repeat</span>
+                    No pending extension requests.
+                </p>
+            </div>
+
+        </section>
+
+        <!-- ================================================= -->
+        <!-- Fine Details -->
+        <!-- ================================================= -->
+
+        <section id="fineDetailsSection" class="content-section">
+
+            <div class="section-header">
+                <h2>Fine Details</h2>
+                <p>A record of every late fine collected on returned books.</p>
+            </div>
+
+            <div class="table-card">
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Student Name</th>
+                                <th>Roll No.</th>
+                                <th>Book Title</th>
+                                <th>Due Date</th>
+                                <th>Return Date</th>
+                                <th>Days Late</th>
+                                <th>Fine Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fineDetailsBody"></tbody>
+                    </table>
+                </div>
+                <p class="empty-state" id="fineDetailsEmpty" hidden>
+                    <span class="material-symbols-outlined">payments</span>
+                    No fine records yet.
+                </p>
+            </div>
+
+        </section>
+
+        <!-- ================================================= -->
+        <!-- My Profile -->
+        <!-- ================================================= -->
+
+        <section id="adminProfileSection" class="content-section">
+
+            <div class="section-header">
+                <h2>My Profile</h2>
+                <p>Manage how you appear across the admin console.</p>
+            </div>
+
+            <div class="form-card profile-card">
+                <form id="adminProfileForm" novalidate>
+
+                    <div class="avatar-upload-row">
+                        <div class="avatar-preview" id="adminAvatarPreview">
+                            <span class="material-symbols-outlined">person</span>
+                        </div>
+                        <div class="avatar-upload-info">
+                            <input type="file" id="adminAvatarInput" accept="image/*" hidden>
+                            <button type="button" class="secondary-btn" id="adminAvatarUploadTrigger">Choose Photo</button>
+                            <button type="button" class="text-btn-danger" id="adminAvatarRemoveBtn" hidden>Remove</button>
+                            <span class="avatar-upload-hint">JPG or PNG. A square photo works best.</span>
+                        </div>
+                    </div>
+
+                    <p class="college-name-tag">D. Y. Patil College of Engineering and Technology, Kasaba Bawada</p>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="adminFullName">Full Name</label>
+                            <input type="text" id="adminFullName" required>
+                            <span class="field-error" id="adminFullNameError"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="adminDesignation">Post / Designation</label>
+                            <input type="text" id="adminDesignation" placeholder="e.g. Chief Librarian" required>
+                            <span class="field-error" id="adminDesignationError"></span>
+                        </div>
+                        <div class="form-group form-group-full">
+                            <label for="adminDepartment">Department</label>
+                            <input type="text" id="adminDepartment" placeholder="e.g. Data Science Department" required>
+                            <span class="field-error" id="adminDepartmentError"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-actions profile-form-actions">
+                        <button type="submit" class="primary-btn" data-ripple>
+                            <span class="material-symbols-outlined">save</span>
+                            Save Profile
+                        </button>
+                        <span class="profile-saved-note" id="adminProfileSavedNote"></span>
+                    </div>
+                </form>
+            </div>
+
+        </section>
+
+        </div><!-- /.content-scroll -->
+
+    </main>
+
+</div><!-- /.app-container -->
+
+<!-- ============================= -->
+<!-- Avatar Preview Modal -->
+<!-- ============================= -->
+<div class="modal-overlay" id="adminAvatarPreviewModal">
+    <div class="modal-box avatar-preview-box">
+        <button class="modal-close" id="closeAdminAvatarPreviewModal" aria-label="Close">
+            <span class="material-symbols-outlined">close</span>
+        </button>
+        <img id="adminAvatarPreviewLargeImg" src="" alt="Profile photo preview">
+    </div>
+</div>
+
+<!-- ============================= -->
+<!-- Edit Book Modal -->
+<!-- ============================= -->
+<div class="modal-overlay" id="editBookModal">
+    <div class="modal-box">
+        <div class="modal-head">
+            <h3>Edit Book</h3>
+            <button class="modal-close" id="closeEditModal" aria-label="Close">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <form id="editBookForm" novalidate>
+            <input type="hidden" id="editBookId">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="editBookTitle">Book Title</label>
+                    <input type="text" id="editBookTitle" required>
+                    <span class="field-error" id="editBookTitleError"></span>
+                </div>
+                <div class="form-group">
+                    <label for="editBookAuthor">Author</label>
+                    <input type="text" id="editBookAuthor" required>
+                    <span class="field-error" id="editBookAuthorError"></span>
+                </div>
+                <div class="form-group">
+                    <label for="editBookCategory">Category</label>
+                    <input type="text" id="editBookCategory" required>
+                    <span class="field-error" id="editBookCategoryError"></span>
+                </div>
+                <div class="form-group">
+                    <label for="editBookYear">Year</label>
+                    <select id="editBookYear" required>
+                        <option value="" disabled>Select year</option>
+                        <option value="1st Year">1st Year</option>
+                        <option value="2nd Year">2nd Year</option>
+                        <option value="3rd Year">3rd Year</option>
+                        <option value="4th Year">4th Year</option>
+                    </select>
+                    <span class="field-error" id="editBookYearError"></span>
+                </div>
+                <div class="form-group">
+                    <label for="editBookAvailability">Availability</label>
+                    <select id="editBookAvailability">
+                        <option value="Available">Available</option>
+                        <option value="Issued">Issued</option>
+                    </select>
+                </div>
+                <div class="form-group form-group-full">
+                    <label for="editBookDescription">Description</label>
+                    <textarea id="editBookDescription" rows="3"></textarea>
+                </div>
+                <div class="form-group form-group-full">
+                    <label for="editBookCover">Book Cover Image</label>
+                    <div class="upload-zone" id="editUploadZone">
+                        <div class="upload-preview" id="editUploadPreview">
+                            <span class="material-symbols-outlined">add_photo_alternate</span>
+                        </div>
+                        <div class="upload-info">
+                            <input type="file" id="editBookCover" accept="image/*" hidden>
+                            <button type="button" class="secondary-btn" id="editUploadTrigger">Change Image</button>
+                            <span id="editUploadFileName">No file selected</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="secondary-btn" id="cancelEditBook">Cancel</button>
+                <button type="submit" class="primary-btn" data-ripple>Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ============================= -->
+<!-- Confirm Dialog -->
+<!-- ============================= -->
+<div class="modal-overlay" id="confirmDialog">
+    <div class="modal-box confirm-box">
+        <div class="confirm-icon">
+            <span class="material-symbols-outlined">warning</span>
+        </div>
+        <h3 id="confirmTitle">Are you sure?</h3>
+        <p id="confirmMessage">This action cannot be undone.</p>
+        <div class="form-actions confirm-actions">
+            <button class="secondary-btn" id="confirmCancel">Cancel</button>
+            <button class="danger-btn" id="confirmAccept">Delete</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================= -->
+<!-- Toast -->
+<!-- ============================= -->
+<div class="toast" id="toast">
+    <span class="material-symbols-outlined" id="toastIcon">check_circle</span>
+    <span id="toastMessage">Done.</span>
+</div>
+
+<script type="module" src="dashboard2.js"></script>
+</body>
+</html>
