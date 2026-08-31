@@ -188,6 +188,78 @@ import {
     }[c]));
 
   /* ---------------------------------------------------------------------
+     1b. Cover image resize/compress — Firestore rejects any single field
+         over ~1,048,487 bytes, and a raw phone-camera photo's base64
+         easily blows past that. Every cover (Add Book + Edit Book) is
+         downscaled and re-encoded as JPEG client-side before it's ever
+         stored, so it always lands safely under the cap. No Firebase
+         Storage involved — still a plain base64 string in Firestore.
+  --------------------------------------------------------------------- */
+  const MAX_COVER_BYTES = 700 * 1024; // stay comfortably under Firestore's ~1MB field cap
+  const MAX_COVER_DIMENSION = 900; // px, longest side
+
+  function loadImageFromFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Could not read that image.'));
+        img.src = reader.result;
+      };
+      reader.onerror = () => reject(new Error('Could not read that file.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function dataUrlSizeBytes(dataUrl) {
+    const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+    return Math.ceil((base64.length * 3) / 4);
+  }
+
+  async function resizeAndCompressImage(file) {
+    const img = await loadImageFromFile(file);
+
+    let width = img.naturalWidth || img.width;
+    let height = img.naturalHeight || img.height;
+    if (width > MAX_COVER_DIMENSION || height > MAX_COVER_DIMENSION) {
+      if (width >= height) {
+        height = Math.round((height * MAX_COVER_DIMENSION) / width);
+        width = MAX_COVER_DIMENSION;
+      } else {
+        width = Math.round((width * MAX_COVER_DIMENSION) / height);
+        height = MAX_COVER_DIMENSION;
+      }
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, width, height);
+
+    let quality = 0.82;
+    let dataUrl = canvas.toDataURL('image/jpeg', quality);
+
+    // Step quality down first — cheapest way to shrink the payload
+    while (dataUrlSizeBytes(dataUrl) > MAX_COVER_BYTES && quality > 0.3) {
+      quality -= 0.1;
+      dataUrl = canvas.toDataURL('image/jpeg', quality);
+    }
+
+    // Still too big (very large/detailed original) — shrink dimensions too
+    if (dataUrlSizeBytes(dataUrl) > MAX_COVER_BYTES) {
+      const scale = Math.sqrt(MAX_COVER_BYTES / dataUrlSizeBytes(dataUrl));
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+    }
+
+    return dataUrl;
+  }
+
+  /* ---------------------------------------------------------------------
      2. Toast notifications
   --------------------------------------------------------------------- */
   const toast = document.getElementById('toast');
@@ -559,17 +631,24 @@ import {
 
   uploadTrigger.addEventListener('click', () => bookCoverInput.click());
 
-  bookCoverInput.addEventListener('change', () => {
+  bookCoverInput.addEventListener('change', async () => {
     const file = bookCoverInput.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      pendingCoverDataUrl = reader.result;
+    if (!file.type.startsWith('image/')) {
+      showToast('Please choose an image file.', 'error');
+      bookCoverInput.value = '';
+      return;
+    }
+    try {
+      pendingCoverDataUrl = await resizeAndCompressImage(file);
       uploadPreview.innerHTML = `<img src="${pendingCoverDataUrl}" alt="Cover preview">`;
       uploadFileName.textContent = file.name;
       uploadClear.hidden = false;
-    };
-    reader.readAsDataURL(file);
+    } catch (error) {
+      console.error('Error processing cover image:', error);
+      showToast('Could not process that image — try a different file.', 'error');
+      bookCoverInput.value = '';
+    }
   });
 
   uploadClear.addEventListener('click', () => {
@@ -725,16 +804,23 @@ import {
   editBookModal.addEventListener('click', (e) => { if (e.target === editBookModal) closeEditModal(); });
 
   editUploadTrigger.addEventListener('click', () => editBookCoverInput.click());
-  editBookCoverInput.addEventListener('change', () => {
+  editBookCoverInput.addEventListener('change', async () => {
     const file = editBookCoverInput.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      editingCoverDataUrl = reader.result;
+    if (!file.type.startsWith('image/')) {
+      showToast('Please choose an image file.', 'error');
+      editBookCoverInput.value = '';
+      return;
+    }
+    try {
+      editingCoverDataUrl = await resizeAndCompressImage(file);
       editUploadPreview.innerHTML = `<img src="${editingCoverDataUrl}" alt="Cover preview">`;
       editUploadFileName.textContent = file.name;
-    };
-    reader.readAsDataURL(file);
+    } catch (error) {
+      console.error('Error processing cover image:', error);
+      showToast('Could not process that image — try a different file.', 'error');
+      editBookCoverInput.value = '';
+    }
   });
 
   editBookForm.addEventListener('submit', async (e) => {
