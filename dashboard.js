@@ -1,25 +1,27 @@
 /* ==========================================================================
-   LibraTech / DYP Library Portal — Student Dashboard Scripts
-   Books, borrow requests, issued books, extension requests, and fines
-   all live in Firestore now, synced live via onSnapshot — this is what
-   makes the app work in real time across two different devices: a
-   request made here shows up on the admin's device instantly, and
-   whatever the admin approves/issues/returns shows up back here.
-   Profile, saved list, and read-notification state stay in
-   localStorage, since they're personal to this browser/device and
-   don't need to sync anywhere. Nothing here is seeded with sample data.
+   LibraTech / Data Shelf — Student Dashboard Scripts
+   Books live in Firestore (collection "books"), synced live via
+   onSnapshot — the exact same collection the admin dashboard writes to,
+   so a book the admin adds/issues/returns actually shows up here.
+   Everything else (borrow requests, issued books, extension requests,
+   fines, profile, saved list) stays in localStorage — no backend
+   needed for those. Nothing here is seeded with sample data.
    ========================================================================== */
 
-import { db, collection, onSnapshot, addDoc } from "./firebase.js";
+import { db, collection, onSnapshot } from "./firebase.js";
 
 (() => {
   'use strict';
 
   /* ---------------------------------------------------------------------
-     0. Storage keys — per-device only. Shared/operational data (books,
-        requests, loans, fines) all lives in Firestore, see below.
+     0. Storage keys (must match dashboard2.js on the admin side)
+        + student-only keys for this browser's local profile.
   --------------------------------------------------------------------- */
   const KEYS = {
+    BORROW_REQUESTS: 'ldms_borrow_requests',
+    ISSUED_BOOKS: 'ldms_issued_books',
+    EXTENSION_REQUESTS: 'ldms_extension_requests',
+    FINES: 'ldms_fines',
     PROFILE: 'ldms_student_profile',
     SAVED_BOOKS: 'ldms_saved_books',
     READ_NOTIFS: 'ldms_read_notifications',
@@ -46,20 +48,15 @@ import { db, collection, onSnapshot, addDoc } from "./firebase.js";
     }
   }
 
-  [KEYS.SAVED_BOOKS, KEYS.READ_NOTIFS].forEach(key => {
+  [KEYS.BORROW_REQUESTS, KEYS.ISSUED_BOOKS, KEYS.EXTENSION_REQUESTS,
+    KEYS.FINES, KEYS.SAVED_BOOKS, KEYS.READ_NOTIFS].forEach(key => {
     if (localStorage.getItem(key) === null) setData(key, []);
   });
 
   /* ---------------------------------------------------------------------
-     0b. Books, borrow requests, issued books, extension requests, and
-         fines — all Firestore, live-synced. Same collections the admin
-         dashboard reads and writes.
+     0b. Books — Firestore, live-synced (read-only from the student side)
   --------------------------------------------------------------------- */
   let booksCache = [];
-  let borrowRequestsCache = [];
-  let issuedBooksCache = [];
-  let extensionRequestsCache = [];
-  let finesCache = [];
 
   function subscribeToBooks() {
     return onSnapshot(
@@ -74,74 +71,6 @@ import { db, collection, onSnapshot, addDoc } from "./firebase.js";
       (error) => {
         console.error("Firestore books error:", error);
         showToast("Could not load the catalog from Firebase.", "error");
-      }
-    );
-  }
-
-  function subscribeToBorrowRequests() {
-    return onSnapshot(
-      collection(db, "borrowRequests"),
-      (snapshot) => {
-        borrowRequestsCache = snapshot.docs.map(docSnap => ({
-          id: docSnap.id,
-          ...docSnap.data(),
-        }));
-        refreshAll();
-      },
-      (error) => {
-        console.error("Firestore borrow requests error:", error);
-        showToast("Could not load your requests from Firebase.", "error");
-      }
-    );
-  }
-
-  function subscribeToIssuedBooks() {
-    return onSnapshot(
-      collection(db, "issuedBooks"),
-      (snapshot) => {
-        issuedBooksCache = snapshot.docs.map(docSnap => ({
-          id: docSnap.id,
-          ...docSnap.data(),
-        }));
-        refreshAll();
-      },
-      (error) => {
-        console.error("Firestore issued books error:", error);
-        showToast("Could not load your loans from Firebase.", "error");
-      }
-    );
-  }
-
-  function subscribeToExtensionRequests() {
-    return onSnapshot(
-      collection(db, "extensionRequests"),
-      (snapshot) => {
-        extensionRequestsCache = snapshot.docs.map(docSnap => ({
-          id: docSnap.id,
-          ...docSnap.data(),
-        }));
-        refreshAll();
-      },
-      (error) => {
-        console.error("Firestore extension requests error:", error);
-        showToast("Could not load extension requests from Firebase.", "error");
-      }
-    );
-  }
-
-  function subscribeToFines() {
-    return onSnapshot(
-      collection(db, "fines"),
-      (snapshot) => {
-        finesCache = snapshot.docs.map(docSnap => ({
-          id: docSnap.id,
-          ...docSnap.data(),
-        }));
-        refreshAll();
-      },
-      (error) => {
-        console.error("Firestore fines error:", error);
-        showToast("Could not load your history from Firebase.", "error");
       }
     );
   }
@@ -344,22 +273,22 @@ import { db, collection, onSnapshot, addDoc } from "./firebase.js";
   function myIssuedBooks() {
     const profile = getProfile();
     if (!profile) return [];
-    return issuedBooksCache.filter(i => i.rollNumber === profile.rollNumber);
+    return getData(KEYS.ISSUED_BOOKS).filter(i => i.rollNumber === profile.rollNumber);
   }
   function myBorrowRequests() {
     const profile = getProfile();
     if (!profile) return [];
-    return borrowRequestsCache.filter(r => r.rollNumber === profile.rollNumber);
+    return getData(KEYS.BORROW_REQUESTS).filter(r => r.rollNumber === profile.rollNumber);
   }
   function myExtensionRequests() {
     const profile = getProfile();
     if (!profile) return [];
-    return extensionRequestsCache.filter(r => r.rollNumber === profile.rollNumber);
+    return getData(KEYS.EXTENSION_REQUESTS).filter(r => r.rollNumber === profile.rollNumber);
   }
   function myFines() {
     const profile = getProfile();
     if (!profile) return [];
-    return finesCache.filter(f => f.rollNumber === profile.rollNumber);
+    return getData(KEYS.FINES).filter(f => f.rollNumber === profile.rollNumber);
   }
 
   /* ---------------------------------------------------------------------
@@ -673,32 +602,29 @@ import { db, collection, onSnapshot, addDoc } from "./firebase.js";
     openBorrowModal(book);
   }
 
-  async function submitBorrowRequest(bookId, requestedDays) {
+  function submitBorrowRequest(bookId, requestedDays) {
     const books = booksCache;
     const book = books.find(b => b.id === bookId);
     if (!book) return;
 
     const profile = getProfile();
-
-    try {
-      await addDoc(collection(db, "borrowRequests"), {
-        studentName: profile.fullName,
-        rollNumber: profile.rollNumber,
-        year: profile.year,
-        phone: profile.phone,
-        bookId: book.id,
-        bookTitle: book.title,
-        requestDate: todayISO(),
-        requestedDays,
-        status: 'Pending',
-      });
-    } catch (error) {
-      console.error("Error creating borrow request in Firestore:", error);
-      showToast('Failed to send request to Firebase.', 'error');
-      return;
-    }
+    const requests = getData(KEYS.BORROW_REQUESTS);
+    requests.push({
+      id: genId(),
+      studentName: profile.fullName,
+      rollNumber: profile.rollNumber,
+      year: profile.year,
+      phone: profile.phone,
+      bookId: book.id,
+      bookTitle: book.title,
+      requestDate: todayISO(),
+      requestedDays,
+      status: 'Pending',
+    });
+    setData(KEYS.BORROW_REQUESTS, requests);
 
     showToast(`Request sent for "${book.title}" — ${requestedDays} day${requestedDays === 1 ? '' : 's'}. Waiting on admin approval.`);
+    refreshAll();
   }
 
   /* ---------------------------------------------------------------------
@@ -747,34 +673,33 @@ import { db, collection, onSnapshot, addDoc } from "./firebase.js";
     });
   }
 
-  async function requestExtension(issuedBookId) {
+  function requestExtension(issuedBookId) {
     if (!requireProfile('request a renewal')) return;
 
-    const item = issuedBooksCache.find(i => i.id === issuedBookId);
+    const issuedBooks = getData(KEYS.ISSUED_BOOKS);
+    const item = issuedBooks.find(i => i.id === issuedBookId);
     if (!item) return;
 
-    const alreadyPending = extensionRequestsCache.some(r => r.issuedBookId === issuedBookId && r.status === 'Pending');
+    const alreadyPending = getData(KEYS.EXTENSION_REQUESTS).some(r => r.issuedBookId === issuedBookId && r.status === 'Pending');
     if (alreadyPending) {
       showToast('An extension request is already pending for this book.', 'error');
       return;
     }
 
-    try {
-      await addDoc(collection(db, "extensionRequests"), {
-        issuedBookId: item.id,
-        studentName: item.studentName,
-        rollNumber: item.rollNumber,
-        bookTitle: item.bookTitle,
-        currentDueDate: item.dueDate,
-        status: 'Pending',
-      });
-    } catch (error) {
-      console.error("Error creating extension request in Firestore:", error);
-      showToast('Failed to send renewal request to Firebase.', 'error');
-      return;
-    }
+    const requests = getData(KEYS.EXTENSION_REQUESTS);
+    requests.push({
+      id: genId(),
+      issuedBookId: item.id,
+      studentName: item.studentName,
+      rollNumber: item.rollNumber,
+      bookTitle: item.bookTitle,
+      currentDueDate: item.dueDate,
+      status: 'Pending',
+    });
+    setData(KEYS.EXTENSION_REQUESTS, requests);
 
     showToast(`Renewal requested for "${item.bookTitle}".`);
+    refreshAll();
   }
 
   /* ---------------------------------------------------------------------
@@ -961,8 +886,6 @@ import { db, collection, onSnapshot, addDoc } from "./firebase.js";
     document.getElementById('profileYear').value = p.year || '';
     document.getElementById('profilePhone').value = p.phone || '';
     document.getElementById('profileEmail').value = p.email || '';
-    document.getElementById('prefEmailReminders').checked = !!(p.prefs && p.prefs.emailReminders);
-    document.getElementById('prefNewArrivals').checked = !!(p.prefs && p.prefs.newArrivals);
     setAvatarPreview(p.avatar || '');
   }
   loadProfileIntoForm();
@@ -995,7 +918,6 @@ import { db, collection, onSnapshot, addDoc } from "./firebase.js";
       return;
     }
 
-    const previous = getProfile() || {};
     const profile = {
       fullName: fullName.value.trim(),
       rollNumber: rollNumber.value.trim(),
@@ -1003,7 +925,6 @@ import { db, collection, onSnapshot, addDoc } from "./firebase.js";
       phone: phone.value.trim(),
       email: email.value.trim(),
       avatar: pendingAvatarDataUrl,
-      prefs: previous.prefs || { emailReminders: false, newArrivals: false },
     };
     setData(KEYS.PROFILE, profile);
 
@@ -1013,30 +934,10 @@ import { db, collection, onSnapshot, addDoc } from "./firebase.js";
     refreshAll();
   });
 
-  function savePrefs() {
-    const profile = getProfile();
-    if (!profile) {
-      showToast('Save your profile first to set preferences.', 'error');
-      loadProfileIntoForm();
-      return;
-    }
-    profile.prefs = {
-      emailReminders: document.getElementById('prefEmailReminders').checked,
-      newArrivals: document.getElementById('prefNewArrivals').checked,
-    };
-    setData(KEYS.PROFILE, profile);
-  }
-  document.getElementById('prefEmailReminders').addEventListener('change', savePrefs);
-  document.getElementById('prefNewArrivals').addEventListener('change', savePrefs);
-
   /* ---------------------------------------------------------------------
      18. Init
   --------------------------------------------------------------------- */
   subscribeToBooks();
-  subscribeToBorrowRequests();
-  subscribeToIssuedBooks();
-  subscribeToExtensionRequests();
-  subscribeToFines();
   refreshAll();
 
 })();

@@ -285,18 +285,18 @@
                 <input type="file" id="profileAvatarInput" accept="image/*" hidden>
                 <button type="button" class="btn btn-secondary" id="avatarUploadTrigger">Choose Photo</button>
                 <button type="button" class="text-btn-danger" id="avatarRemoveBtn" hidden>Remove</button>
-                <span class="avatar-upload-hint">JPG or PNG. A square photo works best.</span>
+                <span class="avatar-upload-hint">Max file size 1MB and JPG or PNG.</span>
               </div>
             </div>
             <div class="profile-grid">
               <div class="field-group">
                 <label for="profileFullName">Full Name</label>
-                <input type="text" id="profileFullName" placeholder="e.g. Aisha Rahman" required>
+                <input type="text" id="profileFullName" required>
                 <span class="field-error" id="profileFullNameError"></span>
               </div>
               <div class="field-group">
                 <label for="profileRollNumber">Roll Number</label>
-                <input type="text" id="profileRollNumber" placeholder="e.g. DS2026041" required>
+                <input type="text" id="profileRollNumber" required>
                 <span class="field-error" id="profileRollNumberError"></span>
               </div>
               <div class="field-group">
@@ -312,12 +312,12 @@
               </div>
               <div class="field-group">
                 <label for="profilePhone">Phone Number</label>
-                <input type="tel" id="profilePhone" placeholder="e.g. 9876543210" required>
+                <input type="tel" id="profilePhone" required>
                 <span class="field-error" id="profilePhoneError"></span>
               </div>
               <div class="field-group field-group-full">
                 <label for="profileEmail">Email (optional)</label>
-                <input type="email" id="profileEmail" placeholder="you@university.edu">
+                <input type="email" id="profileEmail">
                 <span class="field-error" id="profileEmailError"></span>
               </div>
             </div>
@@ -329,27 +329,6 @@
               <span class="profile-saved-note" id="profileSavedNote"></span>
             </div>
           </form>
-
-          <div class="settings-row toggle-row">
-            <div>
-              <strong>Email reminders</strong>
-              <span>Get notified before a book is due.</span>
-            </div>
-            <label class="switch">
-              <input type="checkbox" id="prefEmailReminders">
-              <span class="switch-track"></span>
-            </label>
-          </div>
-          <div class="settings-row toggle-row">
-            <div>
-              <strong>New arrival alerts</strong>
-              <span>Hear about new titles added to the catalog.</span>
-            </div>
-            <label class="switch">
-              <input type="checkbox" id="prefNewArrivals">
-              <span class="switch-track"></span>
-            </label>
-          </div>
         </div>
       </section>
 
