@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Administrator Access | Data Shelf — Data Science Department</title>
+<title>Administrator Access | DYP Library Portal — Data Science Department</title>
 <meta name="description" content="Enter the department security code to access the LibraTech admin console.">
 
 <!-- Google Fonts: Poppins -->
@@ -36,14 +36,14 @@
         <span class="material-symbols-rounded">local_library</span>
       </span>
       <span class="brand-text">
-        <span class="brand-name">Data Shelf</span>
+        <span class="brand-name">DYP Library Portal</span>
         <span class="brand-dept">Data Science Department</span>
       </span>
     </a>
 
     <div class="auth-panel-copy">
       <h1>Restricted to library administrators.</h1>
-      <p>Enter the department security code to open the admin console.</p>
+      <p>Set up your admin profile and PIN, or sign in if you've already done so on this device.</p>
     </div>
 
     <!-- mini illustration -->
@@ -61,35 +61,104 @@
     </div>
   </aside>
 
-  <!-- ============ RIGHT PANEL — SECURITY CODE FORM ============ -->
+  <!-- ============ RIGHT PANEL — SETUP / LOGIN FORMS ============ -->
   <main class="auth-form-wrap reveal reveal-delay-1">
     <a href="index.html" class="back-home">
       <span class="material-symbols-rounded">arrow_back</span>
       Back to home
     </a>
 
-    <div class="auth-form-card">
+    <!-- ============ FIRST-TIME SETUP: create profile + set PIN ============ -->
+    <div class="auth-form-card" id="setupCard" hidden>
+      <span class="auth-form-eyebrow admin-eyebrow">
+        <span class="material-symbols-rounded">admin_panel_settings</span>
+        Admin Setup
+      </span>
+
+      <h2 class="auth-form-title">Create Your Admin Profile</h2>
+      <p class="auth-form-sub">Set up your profile and choose a PIN — this only needs to be done once on this device.</p>
+
+      <form id="adminSetupForm" class="auth-form" novalidate>
+
+        <div class="field-group">
+          <label for="setupFullName">Full Name</label>
+          <div class="input-wrap">
+            <span class="material-symbols-rounded input-icon">person</span>
+            <input type="text" id="setupFullName" name="setupFullName" placeholder="e.g. Aditi Kulkarni" autocomplete="off" required>
+          </div>
+          <span class="field-error" id="setupFullNameError"></span>
+        </div>
+
+        <div class="field-group">
+          <label for="setupDesignation">Post / Designation</label>
+          <div class="input-wrap">
+            <span class="material-symbols-rounded input-icon">badge</span>
+            <input type="text" id="setupDesignation" name="setupDesignation" placeholder="e.g. Chief Librarian" autocomplete="off" required>
+          </div>
+          <span class="field-error" id="setupDesignationError"></span>
+        </div>
+
+        <div class="field-group">
+          <label for="setupDepartment">Department</label>
+          <div class="input-wrap">
+            <span class="material-symbols-rounded input-icon">apartment</span>
+            <input type="text" id="setupDepartment" name="setupDepartment" placeholder="e.g. Data Science Department" autocomplete="off" required>
+          </div>
+          <span class="field-error" id="setupDepartmentError"></span>
+        </div>
+
+        <div class="field-group">
+          <label for="setupPin">Set a PIN (4–6 digits)</label>
+          <div class="input-wrap">
+            <span class="material-symbols-rounded input-icon">key</span>
+            <input type="password" id="setupPin" name="setupPin" placeholder="Choose a PIN" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" required>
+          </div>
+          <span class="field-error" id="setupPinError"></span>
+        </div>
+
+        <div class="field-group">
+          <label for="setupPinConfirm">Confirm PIN</label>
+          <div class="input-wrap">
+            <span class="material-symbols-rounded input-icon">key</span>
+            <input type="password" id="setupPinConfirm" name="setupPinConfirm" placeholder="Re-enter your PIN" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" required>
+          </div>
+          <span class="field-error" id="setupPinConfirmError"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary auth-submit admin-submit" data-ripple>
+          <span>Create Profile &amp; Continue</span>
+          <span class="material-symbols-rounded btn-arrow">arrow_forward</span>
+        </button>
+
+        <p class="auth-note" id="setupFormNote" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+
+    <!-- ============ RETURNING ADMIN: enter PIN ============ -->
+    <div class="auth-form-card" id="loginCard" hidden>
       <span class="auth-form-eyebrow admin-eyebrow">
         <span class="material-symbols-rounded">admin_panel_settings</span>
         Admin Access
       </span>
 
-      <h2 class="auth-form-title">Administrator Access</h2>
-      <p class="auth-form-sub">Enter the security code to continue.</p>
+      <h2 class="auth-form-title" id="loginGreeting">Welcome back</h2>
+      <p class="auth-form-sub">Enter your PIN to continue.</p>
 
       <form id="adminAccessForm" class="auth-form" novalidate>
 
         <div class="field-group">
-          <label for="securityCode">Security Code</label>
+          <label for="securityCode">PIN</label>
           <div class="input-wrap">
             <span class="material-symbols-rounded input-icon">key</span>
             <input
-              type="text"
+              type="password"
               id="securityCode"
               name="securityCode"
-              placeholder="Enter security code"
+              placeholder="Enter your PIN"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              maxlength="6"
               autocomplete="off"
-              autocapitalize="characters"
               required
             >
           </div>
@@ -103,12 +172,14 @@
 
         <p class="auth-note" id="adminFormNote" role="status" aria-live="polite"></p>
       </form>
+
+      <button type="button" class="auth-text-link" id="resetPinBtn">Forgot your PIN? Reset admin profile</button>
     </div>
   </main>
 
 </div>
 
 <script src="script.js"></script>
-<script src="auth.js"></script>
+<script type="module" src="auth.js"></script>
 </body>
 </html>

@@ -11,48 +11,19 @@ import {
 
 /* ==========================================================================
    LibraTech — Admin Dashboard Scripts (dashboard2.js)
-   Books, borrow requests, issued books, extension requests, and fines
-   all live in Firestore now, synced live via onSnapshot — this is what
-   makes the app work in real time across two different devices. Only
-   the admin's own profile (name/photo/designation) stays in
-   localStorage, since it's per-device cosmetic info, not shared data.
+   Books, borrow requests, issued books, extension requests, fines, and
+   the admin profile (name/designation/department/avatar/PIN) all live in
+   Firestore now, synced live via onSnapshot — this is what makes the app
+   work in real time across two different devices, including admin login
+   itself (see auth.js). Nothing in this file uses localStorage anymore.
    ========================================================================== */
 
 (() => {
   'use strict';
 
   /* ---------------------------------------------------------------------
-     0. Storage keys + low-level data helpers (localStorage — admin
-        profile only; everything else moved to Firestore, see below)
-  --------------------------------------------------------------------- */
-  const KEYS = {
-    ADMIN_PROFILE: 'ldms_admin_profile',
-  };
-
-  function getData(key) {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : null;
-    } catch (err) {
-      console.error(`Failed to read ${key} from localStorage`, err);
-      return null;
-    }
-  }
-
-  function setData(key, value) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-      return true;
-    } catch (err) {
-      console.error(`Failed to write ${key} to localStorage`, err);
-      showToast('Storage error — changes could not be saved.', 'error');
-      return false;
-    }
-  }
-
-  /* ---------------------------------------------------------------------
-     0b. Books, borrow requests, issued books, extension requests, and
-         fines — all Firestore, live-synced
+     0b. Books, borrow requests, issued books, extension requests, fines,
+         and the admin profile — all Firestore, live-synced
   --------------------------------------------------------------------- */
   let booksCache = [];
 
@@ -84,6 +55,30 @@ import {
   let issuedBooksCache = [];
   let extensionRequestsCache = [];
   let finesCache = [];
+
+  // The admin profile (created/PIN-set on admin-login.html) lives in its
+  // own single-document Firestore collection, "adminProfile" — there is
+  // at most one document in it. adminProfileCache is that document (with
+  // its Firestore id attached) or null if no profile has been created yet.
+  let adminProfileCache = null;
+
+  function getAdminProfile() { return adminProfileCache; }
+
+  function subscribeToAdminProfile() {
+    return onSnapshot(
+      collection(db, "adminProfile"),
+      (snapshot) => {
+        const docSnap = snapshot.docs[0];
+        adminProfileCache = docSnap ? { id: docSnap.id, ...docSnap.data() } : null;
+        renderTopbarAdminProfile();
+        loadAdminProfileIntoForm();
+      },
+      (error) => {
+        console.error("Firestore admin profile error:", error);
+        showToast("Could not load your profile from Firebase.", "error");
+      }
+    );
+  }
 
   function subscribeToBorrowRequests() {
     return onSnapshot(
@@ -188,15 +183,16 @@ import {
     }[c]));
 
   /* ---------------------------------------------------------------------
-     1b. Cover image resize/compress — Firestore rejects any single field
-         over ~1,048,487 bytes, and a raw phone-camera photo's base64
-         easily blows past that. Every cover (Add Book + Edit Book) is
-         downscaled and re-encoded as JPEG client-side before it's ever
-         stored, so it always lands safely under the cap. No Firebase
-         Storage involved — still a plain base64 string in Firestore.
+     1b. Image resize/compress — Firestore rejects any single field over
+         ~1,048,487 bytes, and a raw phone-camera photo's base64 easily
+         blows past that. Every image stored as base64 in Firestore (book
+         covers, and the admin's own avatar) is downscaled and re-encoded
+         as JPEG client-side before it's ever stored, so it always lands
+         safely under the cap. No Firebase Storage involved — still a
+         plain base64 string in Firestore.
   --------------------------------------------------------------------- */
-  const MAX_COVER_BYTES = 700 * 1024; // stay comfortably under Firestore's ~1MB field cap
-  const MAX_COVER_DIMENSION = 900; // px, longest side
+  const MAX_IMAGE_BYTES = 700 * 1024; // stay comfortably under Firestore's ~1MB field cap
+  const MAX_IMAGE_DIMENSION = 900; // px, longest side
 
   function loadImageFromFile(file) {
     return new Promise((resolve, reject) => {
@@ -222,13 +218,13 @@ import {
 
     let width = img.naturalWidth || img.width;
     let height = img.naturalHeight || img.height;
-    if (width > MAX_COVER_DIMENSION || height > MAX_COVER_DIMENSION) {
+    if (width > MAX_IMAGE_DIMENSION || height > MAX_IMAGE_DIMENSION) {
       if (width >= height) {
-        height = Math.round((height * MAX_COVER_DIMENSION) / width);
-        width = MAX_COVER_DIMENSION;
+        height = Math.round((height * MAX_IMAGE_DIMENSION) / width);
+        width = MAX_IMAGE_DIMENSION;
       } else {
-        width = Math.round((width * MAX_COVER_DIMENSION) / height);
-        height = MAX_COVER_DIMENSION;
+        width = Math.round((width * MAX_IMAGE_DIMENSION) / height);
+        height = MAX_IMAGE_DIMENSION;
       }
     }
 
@@ -242,14 +238,14 @@ import {
     let dataUrl = canvas.toDataURL('image/jpeg', quality);
 
     // Step quality down first — cheapest way to shrink the payload
-    while (dataUrlSizeBytes(dataUrl) > MAX_COVER_BYTES && quality > 0.3) {
+    while (dataUrlSizeBytes(dataUrl) > MAX_IMAGE_BYTES && quality > 0.3) {
       quality -= 0.1;
       dataUrl = canvas.toDataURL('image/jpeg', quality);
     }
 
     // Still too big (very large/detailed original) — shrink dimensions too
-    if (dataUrlSizeBytes(dataUrl) > MAX_COVER_BYTES) {
-      const scale = Math.sqrt(MAX_COVER_BYTES / dataUrlSizeBytes(dataUrl));
+    if (dataUrlSizeBytes(dataUrl) > MAX_IMAGE_BYTES) {
+      const scale = Math.sqrt(MAX_IMAGE_BYTES / dataUrlSizeBytes(dataUrl));
       canvas.width = Math.max(1, Math.round(width * scale));
       canvas.height = Math.max(1, Math.round(height * scale));
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -401,9 +397,8 @@ import {
 
   /* ---------------------------------------------------------------------
      5b. My Profile (admin) — topbar sync + photo upload + form
+        (getAdminProfile / adminProfileCache defined above, Firestore-backed)
   --------------------------------------------------------------------- */
-  function getAdminProfile() { return getData(KEYS.ADMIN_PROFILE); }
-
   function renderTopbarAdminProfile() {
     const profile = getAdminProfile();
     const avatar = document.getElementById('topbarAdminAvatar');
@@ -451,16 +446,20 @@ import {
 
   adminAvatarUploadTrigger.addEventListener('click', () => adminAvatarInput.click());
 
-  adminAvatarInput.addEventListener('change', () => {
+  adminAvatarInput.addEventListener('change', async () => {
     const file = adminAvatarInput.files[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       showToast('Please choose an image file.', 'error');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => setAdminAvatarPreview(reader.result);
-    reader.readAsDataURL(file);
+    try {
+      const compressed = await resizeAndCompressImage(file);
+      setAdminAvatarPreview(compressed);
+    } catch (error) {
+      console.error('Error processing avatar image:', error);
+      showToast('Could not process that image — try a different file.', 'error');
+    }
   });
 
   adminAvatarRemoveBtn.addEventListener('click', () => {
@@ -491,7 +490,6 @@ import {
     document.getElementById('adminDepartment').value = p.department || '';
     setAdminAvatarPreview(p.avatar || '');
   }
-  loadAdminProfileIntoForm();
 
   function validateAdminField(input, errorEl, message) {
     input.classList.toggle('field-invalid', Boolean(message));
@@ -499,7 +497,7 @@ import {
     return !message;
   }
 
-  adminProfileForm.addEventListener('submit', (e) => {
+  adminProfileForm.addEventListener('submit', async (e) => {
     e.preventDefault();
 
     const fullName = document.getElementById('adminFullName');
@@ -515,17 +513,37 @@ import {
       return;
     }
 
-    setData(KEYS.ADMIN_PROFILE, {
+    const submitBtn = adminProfileForm.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+
+    const profileData = {
       fullName: fullName.value.trim(),
       designation: designation.value.trim(),
       department: department.value.trim(),
       avatar: pendingAdminAvatarDataUrl,
-    });
+    };
 
+    try {
+      if (adminProfileCache && adminProfileCache.id) {
+        // updateDoc merges these fields in — the PIN set on admin-login.html
+        // is a separate field on the same document and stays untouched.
+        await updateDoc(doc(db, "adminProfile", adminProfileCache.id), profileData);
+      } else {
+        // No profile document exists yet (shouldn't normally happen, since
+        // admin-login.html creates one first) — create it rather than fail.
+        await addDoc(collection(db, "adminProfile"), profileData);
+      }
+    } catch (error) {
+      console.error("Error saving admin profile to Firestore:", error);
+      showToast('Failed to save profile to Firebase.', 'error');
+      if (submitBtn) submitBtn.disabled = false;
+      return;
+    }
+
+    if (submitBtn) submitBtn.disabled = false;
     adminProfileSavedNote.textContent = 'Profile saved.';
     setTimeout(() => { adminProfileSavedNote.textContent = ''; }, 3000);
     showToast('Profile saved successfully.');
-    renderTopbarAdminProfile();
   });
 
   /* ---------------------------------------------------------------------
@@ -598,10 +616,11 @@ import {
   }
 
   /* ---------------------------------------------------------------------
-     7. Refresh everything that's still localStorage-driven (called after
-        any localStorage mutation). Book-related views (dashboard stats,
-        Edit/Delete grids) are refreshed automatically by the Firestore
-        onSnapshot listener instead — see subscribeToBooks() above.
+     7. Refresh views for the collections that don't drive their own
+        targeted re-render inside their onSnapshot listener. Book-related
+        views, and the admin profile topbar/form, refresh themselves
+        directly from their own listeners (see subscribeToBooks() and
+        subscribeToAdminProfile() above) — refreshAll() covers the rest.
   --------------------------------------------------------------------- */
   function refreshAll() {
     renderTopbarAdminProfile();
@@ -612,11 +631,6 @@ import {
     renderExtensionRequests();
     renderFineDetails();
   }
-
-  // Cross-tab sync for the admin profile — the only thing still in
-  // localStorage. Everything else syncs live via Firestore onSnapshot,
-  // which already fires across tabs and devices on its own.
-  window.addEventListener('storage', renderTopbarAdminProfile);
 
   /* ---------------------------------------------------------------------
      8. ADD BOOK (Firestore)
@@ -926,7 +940,7 @@ import {
   }
 
   /* ---------------------------------------------------------------------
-     11. BORROW REQUESTS (localStorage)
+     11. BORROW REQUESTS (Firestore)
   --------------------------------------------------------------------- */
   const borrowRequestsBody = document.getElementById('borrowRequestsBody');
   const borrowRequestsEmpty = document.getElementById('borrowRequestsEmpty');
@@ -997,8 +1011,8 @@ import {
   }
 
   /* ---------------------------------------------------------------------
-     12. ISSUE BOOKS (request queue is localStorage; book availability
-         flip now goes through Firestore since books live there)
+     12. ISSUE BOOKS (request queue and book availability both live in
+         Firestore)
   --------------------------------------------------------------------- */
   const issueBooksBody = document.getElementById('issueBooksBody');
   const issueBooksEmpty = document.getElementById('issueBooksEmpty');
@@ -1068,8 +1082,8 @@ import {
   }
 
   /* ---------------------------------------------------------------------
-     13. RETURN BOOKS (issued-book record is localStorage; book
-         availability flip goes through Firestore)
+     13. RETURN BOOKS (issued-book record and book availability both live
+         in Firestore)
   --------------------------------------------------------------------- */
   const returnBooksBody = document.getElementById('returnBooksBody');
   const returnBooksEmpty = document.getElementById('returnBooksEmpty');
@@ -1141,10 +1155,10 @@ import {
   }
 
   /* ---------------------------------------------------------------------
-     14. DUE DATE EXTENSION REQUESTS (localStorage)
-     Note: these requests would normally be submitted from a student-
-     facing flow. This list starts empty and shows the empty state until
-     requests exist in ldms_extension_requests.
+     14. DUE DATE EXTENSION REQUESTS (Firestore)
+     Note: these requests are submitted from the student-facing flow in
+     dashboard.js. This list starts empty and shows the empty state until
+     requests exist in the "extensionRequests" collection.
   --------------------------------------------------------------------- */
   const extensionRequestsBody = document.getElementById('extensionRequestsBody');
   const extensionRequestsEmpty = document.getElementById('extensionRequestsEmpty');
@@ -1226,7 +1240,7 @@ import {
   }
 
   /* ---------------------------------------------------------------------
-     15. FINE DETAILS (localStorage)
+     15. FINE DETAILS (Firestore)
   --------------------------------------------------------------------- */
   const fineDetailsBody = document.getElementById('fineDetailsBody');
   const fineDetailsEmpty = document.getElementById('fineDetailsEmpty');
@@ -1258,6 +1272,7 @@ import {
      16. Init
   --------------------------------------------------------------------- */
   subscribeToBooks();
+  subscribeToAdminProfile();
   subscribeToBorrowRequests();
   subscribeToIssuedBooks();
   subscribeToExtensionRequests();
